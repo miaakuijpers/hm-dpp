@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>H&M — Digital Product Passport</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --red:       #E50010;
+    --red-dark:  #B8000C;
+    --ink:       #1C1C1A;
+    --ink-mid:   #4A4A46;
+    --ink-soft:  #7A7A75;
+    --parchment: #F7F4EE;
+    --linen:     #EDE9E0;
+    --linen-mid: #DDD8CC;
+    --sage:      #4A7C59;
+    --sage-light:#EBF3ED;
+    --sage-mid:  #7FB992;
+    --amber:     #C8862A;
+    --amber-light:#FDF3E3;
+    --white:     #FDFCFA;
+    --shadow:    rgba(28,28,26,0.06);
+    --shadow-md: rgba(28,28,26,0.12);
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--parchment);
+    color: var(--ink);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ─── LOADER ─────────────────────────────────── */
+  #loader {
+    position: fixed; inset: 0;
+    background: var(--ink);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    z-index: 9999;
+    transition: opacity 0.5s ease, visibility 0.5s ease;
+  }
+  #loader.hidden { opacity: 0; visibility: hidden; }
+  .loader-logo {
+    font-family: 'DM Serif Display', serif;
+    font-size: 36px;
+    color: white;
+    letter-spacing: 4px;
+    margin-bottom: 32px;
+  }
+  .loader-bar-wrap {
+    width: 180px;
+    height: 2px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .loader-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--red);
+    border-radius: 2px;
+    transition: width 0.05s linear;
+  }
+  .loader-text {
+    font-size: 12px;
+    color: rgba(255,255,255,0.4);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  /* ─── SCAN TOAST ──────────────────────────────── */
+  #scan-toast {
+    position: fixed;
+    top: 20px; left: 50%;
+    transform: translateX(-50%) translateY(-80px);
+    background: var(--ink);
+    color: white;
+    padding: 12px 20px;
+    border-radius: 40px;
+    display: flex; align-items: center; gap: 10px;
+    font-size: 13px; font-weight: 500;
+    z-index: 1000;
+    transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    white-space: nowrap;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.25);
+  }
+  #scan-toast.show { transform: translateX(-50%) translateY(0); }
+  .toast-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--sage-mid);
+    animation: pulse-dot 1.8s ease-in-out infinite;
+  }
+  @keyframes pulse-dot {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50%      { opacity: 0.5; transform: scale(0.7); }
+  }
+
+  /* ─── MAIN LAYOUT ─────────────────────────────── */
+  .page-wrap {
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 0 0 80px;
+    opacity: 0;
+    transition: opacity 0.6s ease 0.2s;
+  }
+  .page-wrap.visible { opacity: 1; }
+
+  /* ─── HEADER ──────────────────────────────────── */
+  .site-header {
+    background: var(--red);
+    padding: 16px 20px 14px;
+    position: sticky; top: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .hm-wordmark {
+    font-family: 'DM Serif Display', serif;
+    font-size: 24px;
+    color: white;
+    letter-spacing: 3px;
+  }
+  .header-right {
+    text-align: right;
+  }
+  .header-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.9);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    line-height: 1;
+  }
+  .header-sub {
+    font-size: 10px;
+    color: rgba(255,255,255,0.55);
+    letter-spacing: 0.5px;
+    margin-top: 3px;
+  }
+
+  /* ─── HERO PRODUCT BAND ───────────────────────── */
+  .product-band {
+    background: var(--ink);
+    padding: 28px 20px 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .product-band::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 200px; height: 200px;
+    border-radius: 50%;
+    background: rgba(229,0,16,0.07);
+  }
+  .product-band::after {
+    content: '';
+    position: absolute;
+    bottom: -40px; left: -40px;
+    width: 140px; height: 140px;
+    border-radius: 50%;
+    background: rgba(74,124,89,0.08);
+  }
+
+  .scan-confirm {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: rgba(127,185,146,0.18);
+    border: 1px solid rgba(127,185,146,0.35);
+    color: var(--sage-mid);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 6px 12px;
+    border-radius: 20px;
+    margin-bottom: 20px;
+    animation: fadeIn 0.6s ease 1.2s both;
+  }
+  .scan-confirm svg { flex-shrink: 0; }
+
+  .product-layout {
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+    position: relative; z-index: 1;
+    animation: slideUp 0.6s ease 0.8s both;
+  }
+  .product-tee {
+    flex-shrink: 0;
+    width: 88px; height: 106px;
+    background: linear-gradient(145deg, #F0EBE0, #DDD5C3);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .product-tee svg { width: 60px; height: auto; }
+
+  .product-meta { flex: 1; }
+  .product-category {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.35);
+    margin-bottom: 6px;
+  }
+  .product-name {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    color: white;
+    line-height: 1.2;
+    margin-bottom: 10px;
+  }
+  .product-id-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: rgba(255,255,255,0.55);
+    font-size: 11px;
+    font-family: 'DM Sans', monospace;
+    padding: 5px 10px;
+    border-radius: 4px;
+    letter-spacing: 0.5px;
+  }
+  .id-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--red);
+    opacity: 0.8;
+  }
+
+  /* ─── CONTENT SECTIONS ────────────────────────── */
+  .content-body {
+    padding: 20px 16px 0;
+  }
+
+  .section-card {
+    background: var(--white);
+    border-radius: 16px;
+    margin-bottom: 14px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px var(--shadow), 0 4px 16px var(--shadow);
+    animation: fadeIn 0.5s ease both;
+  }
+  .section-card:nth-child(1) { animation-delay: 1.0s; }
+  .section-card:nth-child(2) { animation-delay: 1.15s; }
+  .section-card:nth-child(3) { animation-delay: 1.3s; }
+  .section-card:nth-child(4) { animation-delay: 1.45s; }
+  .section-card:nth-child(5) { animation-delay: 1.6s; }
+
+  .card-header {
+    padding: 16px 20px 14px;
+    border-bottom: 1px solid var(--linen);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .card-header:hover { background: var(--parchment); }
+  .card-header-left {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .card-icon {
+    width: 34px; height: 34px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .card-icon.materials { background: var(--linen); }
+  .card-icon.impact    { background: var(--sage-light); }
+  .card-icon.lifecycle { background: var(--amber-light); }
+  .card-icon.journey   { background: #EEF1FB; }
+
+  .card-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+    letter-spacing: 0.2px;
+  }
+  .card-subtitle {
+    font-size: 11px;
+    color: var(--ink-soft);
+    margin-top: 2px;
+  }
+  .card-chevron {
+    width: 20px; height: 20px;
+    color: var(--linen-mid);
+    transition: transform 0.3s ease;
+    flex-shrink: 0;
+  }
+  .card-chevron.open { transform: rotate(180deg); }
+
+  .card-body {
+    padding: 18px 20px 20px;
+    display: none;
+  }
+  .card-body.open { display: block; }
+
+  /* ─── MATERIALS ───────────────────────────────── */
+  .material-item {
+    margin-bottom: 14px;
+  }
+  .material-item:last-child { margin-bottom: 0; }
+  .mat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .mat-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink);
+    display: flex; align-items: center; gap: 7px;
+  }
+  .mat-badge {
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: 10px;
+  }
+  .badge-organic { background: var(--sage-light); color: var(--sage); }
+  .badge-recycled { background: #E8F0FE; color: #3B5FBD; }
+  .mat-pct { font-size: 13px; font-weight: 600; color: var(--ink-mid); }
+  .mat-bar { height: 5px; background: var(--linen); border-radius: 3px; overflow: hidden; }
+  .mat-fill {
+    height: 100%; border-radius: 3px;
+    transition: width 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .fill-cotton  { background: linear-gradient(90deg, #7FB992, #4A7C59); }
+  .fill-poly    { background: linear-gradient(90deg, #7FA0D6, #3B5FBD); }
+
+  .origin-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--linen);
+  }
+  .origin-item {
+    background: var(--parchment);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .origin-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-bottom: 4px;
+  }
+  .origin-value {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  /* ─── IMPACT ──────────────────────────────────── */
+  .impact-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .impact-card {
+    background: var(--parchment);
+    border-radius: 12px;
+    padding: 16px 14px;
+    text-align: center;
+  }
+  .impact-icon-wrap {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    margin: 0 auto 10px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .impact-val {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    color: var(--ink);
+    line-height: 1;
+    margin-bottom: 2px;
+  }
+  .impact-unit {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+  }
+  .impact-label { font-size: 12px; color: var(--ink-mid); }
+  .rating-bar {
+    height: 4px;
+    background: var(--linen-mid);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-top: 10px;
+  }
+  .rating-fill {
+    height: 100%; border-radius: 2px;
+    transition: width 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .fill-good { background: var(--sage-mid); }
+  .fill-mid  { background: var(--amber); }
+
+  .impact-note {
+    margin-top: 14px;
+    background: var(--sage-light);
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex; gap: 10px; align-items: flex-start;
+  }
+  .impact-note-text { font-size: 12px; color: var(--sage); line-height: 1.5; }
+
+  /* ─── LIFECYCLE BUTTONS ───────────────────────── */
+  .lifecycle-grid {
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .lc-btn {
+    display: flex; align-items: center; gap: 14px;
+    background: var(--parchment);
+    border: 1.5px solid var(--linen-mid);
+    border-radius: 12px;
+    padding: 14px 16px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.2s ease;
+    width: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .lc-btn:hover, .lc-btn:focus-visible {
+    border-color: var(--ink-mid);
+    background: white;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 16px var(--shadow-md);
+  }
+  .lc-btn:active { transform: translateY(0); }
+
+  .lc-icon-wrap {
+    width: 42px; height: 42px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .resell  { background: var(--amber-light); }
+  .repair  { background: var(--sage-light); }
+  .recycle { background: #EEF1FB; }
+
+  .lc-text { flex: 1; }
+  .lc-title { font-size: 14px; font-weight: 600; color: var(--ink); }
+  .lc-desc  { font-size: 12px; color: var(--ink-soft); margin-top: 2px; line-height: 1.4; }
+  .lc-arrow { color: var(--linen-mid); font-size: 18px; line-height: 1; }
+
+  /* ─── TIMELINE ────────────────────────────────── */
+  .timeline {
+    position: relative;
+    padding: 4px 0;
+  }
+  .timeline-line {
+    position: absolute;
+    top: 20px; left: 20px; right: 20px;
+    height: 2px;
+    background: var(--linen-mid);
+    z-index: 0;
+  }
+  .timeline-progress {
+    height: 100%;
+    background: linear-gradient(90deg, var(--sage-mid), var(--amber));
+    width: 0%;
+    transition: width 1.4s cubic-bezier(0.22, 1, 0.36, 1);
+    border-radius: 1px;
+  }
+  .timeline-steps {
+    display: flex;
+    justify-content: space-between;
+    position: relative; z-index: 1;
+  }
+  .timeline-step { text-align: center; flex: 1; }
+  .step-dot {
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    margin: 0 auto 8px;
+    border: 2px solid var(--linen-mid);
+    background: var(--white);
+    transition: all 0.4s ease;
+    position: relative;
+  }
+  .step-dot.done {
+    background: var(--sage-mid);
+    border-color: var(--sage-mid);
+  }
+  .step-dot.active {
+    background: var(--amber);
+    border-color: var(--amber);
+    box-shadow: 0 0 0 4px rgba(200,134,42,0.2);
+    animation: ring-pulse 2s ease-in-out infinite;
+  }
+  @keyframes ring-pulse {
+    0%,100% { box-shadow: 0 0 0 4px rgba(200,134,42,0.2); }
+    50%      { box-shadow: 0 0 0 7px rgba(200,134,42,0.08); }
+  }
+  .step-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    color: var(--ink-soft);
+    line-height: 1.3;
+  }
+  .step-label.active { color: var(--amber); }
+  .step-label.done   { color: var(--sage); }
+
+  .timeline-choices {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--linen);
+  }
+  .choices-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-bottom: 12px;
+  }
+  .choice-pills {
+    display: flex; gap: 8px; flex-wrap: wrap;
+  }
+  .choice-pill {
+    background: var(--parchment);
+    border: 1px solid var(--linen-mid);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-mid);
+    cursor: pointer;
+    transition: all 0.2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .choice-pill:hover {
+    background: var(--ink); color: white; border-color: var(--ink);
+  }
+  .choice-pill.selected {
+    background: var(--ink); color: white; border-color: var(--ink);
+  }
+
+  /* ─── POPUP MODAL ─────────────────────────────── */
+  .modal-backdrop {
+    position: fixed; inset: 0;
+    background: rgba(28,28,26,0.55);
+    backdrop-filter: blur(4px);
+    z-index: 500;
+    opacity: 0; visibility: hidden;
+    transition: opacity 0.25s ease, visibility 0.25s ease;
+    display: flex; align-items: flex-end; justify-content: center;
+    padding: 0;
+  }
+  .modal-backdrop.show { opacity: 1; visibility: visible; }
+
+  .modal-sheet {
+    background: var(--white);
+    border-radius: 20px 20px 0 0;
+    padding: 12px 24px 40px;
+    width: 100%;
+    max-width: 520px;
+    transform: translateY(30px);
+    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .modal-backdrop.show .modal-sheet { transform: translateY(0); }
+  .modal-handle {
+    width: 36px; height: 4px;
+    background: var(--linen-mid);
+    border-radius: 2px;
+    margin: 0 auto 20px;
+  }
+  .modal-icon-wrap {
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    margin: 0 auto 16px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .modal-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 24px;
+    text-align: center;
+    color: var(--ink);
+    margin-bottom: 10px;
+  }
+  .modal-body {
+    font-size: 14px;
+    color: var(--ink-mid);
+    text-align: center;
+    line-height: 1.65;
+    margin-bottom: 22px;
+  }
+  .modal-steps {
+    background: var(--parchment);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 22px;
+  }
+  .modal-step-item {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--linen);
+  }
+  .modal-step-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .modal-step-item:first-child { padding-top: 0; }
+  .modal-step-num {
+    width: 22px; height: 22px;
+    background: var(--ink);
+    color: white;
+    border-radius: 50%;
+    font-size: 11px; font-weight: 600;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin-top: 1px;
+  }
+  .modal-step-text { font-size: 13px; color: var(--ink-mid); line-height: 1.5; }
+  .modal-cta {
+    display: block; width: 100%;
+    background: var(--ink);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    padding: 16px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px; font-weight: 600;
+    cursor: pointer;
+    letter-spacing: 0.3px;
+    transition: background 0.2s ease, transform 0.15s ease;
+  }
+  .modal-cta:hover { background: var(--ink-mid); }
+  .modal-cta:active { transform: scale(0.98); }
+  .modal-close-link {
+    display: block;
+    text-align: center;
+    margin-top: 14px;
+    font-size: 13px;
+    color: var(--ink-soft);
+    cursor: pointer;
+  }
+  .modal-close-link:hover { color: var(--ink); }
+
+  /* ─── FOOTER ──────────────────────────────────── */
+  .site-footer {
+    background: var(--ink);
+    color: rgba(255,255,255,0.3);
+    text-align: center;
+    padding: 24px 20px;
+    font-size: 11px;
+    letter-spacing: 0.5px;
+    line-height: 1.7;
+    margin-top: 24px;
+  }
+  .site-footer strong { color: rgba(255,255,255,0.6); font-weight: 500; }
+
+  /* ─── KEYFRAMES ───────────────────────────────── */
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+</style>
+</head>
+<body>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="loader-logo">H&M</div>
+  <div class="loader-bar-wrap"><div class="loader-bar" id="loader-bar"></div></div>
+  <div class="loader-text" id="loader-text">Retrieving product data…</div>
+</div>
+
+<!-- SCAN TOAST -->
+<div id="scan-toast">
+  <div class="toast-dot"></div>
+  QR code scanned successfully
+</div>
+
+<!-- PAGE -->
+<div class="page-wrap" id="page-wrap">
+
+  <!-- HEADER -->
+  <header class="site-header">
+    <span class="hm-wordmark">H&M</span>
+    <div class="header-right">
+      <div class="header-title">Digital Product Passport</div>
+      <div class="header-sub">Transparency for your garment</div>
+    </div>
+  </header>
+
+  <!-- PRODUCT HERO -->
+  <div class="product-band">
+    <div class="scan-confirm">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+        <path d="M2 6l3 3 5-5" stroke="#7FB992" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      QR code scanned successfully
+    </div>
+    <div class="product-layout">
+      <div class="product-tee">
+        <svg viewBox="0 0 60 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M20 6C20 6 18 14 12 16L4 20v10l8-3v39h36V27l8 3V20l-8-4c-6-2-8-10-8-10C38 12 34 16 30 16S22 12 20 6z" fill="#C8BDA8" stroke="#A89E8C" stroke-width="1.2" stroke-linejoin="round"/>
+          <path d="M4 20l-2 2v6l2-2" fill="#B8AD9C" stroke="#A89E8C" stroke-width="1"/>
+          <path d="M56 20l2 2v6l-2-2" fill="#B8AD9C" stroke="#A89E8C" stroke-width="1"/>
+          <ellipse cx="30" cy="6" rx="4" ry="3" fill="#BFB3A0"/>
+        </svg>
+      </div>
+      <div class="product-meta">
+        <div class="product-category">Women's essentials</div>
+        <div class="product-name">Beige Cotton T-Shirt</div>
+        <div class="product-id-pill">
+          <span class="id-dot"></span>
+          HM-784512-REC
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content-body">
+
+    <!-- MATERIALS CARD -->
+    <div class="section-card">
+      <div class="card-header" onclick="toggleCard(this)">
+        <div class="card-header-left">
+          <div class="card-icon materials">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+              <path d="M3 15V6l6-3 6 3v9l-6 3-6-3z" stroke="#7A7A75" stroke-width="1.4" stroke-linejoin="round"/>
+              <path d="M9 3v12M3 6l6 3 6-3" stroke="#7A7A75" stroke-width="1.4" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div>
+            <div class="card-title">Materials & Origin</div>
+            <div class="card-subtitle">70% organic · Bangladesh</div>
+          </div>
+        </div>
+        <svg class="card-chevron" viewBox="0 0 20 20" fill="none">
+          <path d="M5 8l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="card-body">
+        <div class="material-item">
+          <div class="mat-row">
+            <span class="mat-name">Organic Cotton <span class="mat-badge badge-organic">Organic</span></span>
+            <span class="mat-pct">70%</span>
+          </div>
+          <div class="mat-bar"><div class="mat-fill fill-cotton" data-width="70%"></div></div>
+        </div>
+        <div class="material-item">
+          <div class="mat-row">
+            <span class="mat-name">Recycled Polyester <span class="mat-badge badge-recycled">Recycled</span></span>
+            <span class="mat-pct">30%</span>
+          </div>
+          <div class="mat-bar"><div class="mat-fill fill-poly" data-width="30%"></div></div>
+        </div>
+        <div class="origin-grid">
+          <div class="origin-item">
+            <div class="origin-label">Country</div>
+            <div class="origin-value">Bangladesh</div>
+          </div>
+          <div class="origin-item">
+            <div class="origin-label">Manufactured</div>
+            <div class="origin-value">March 2024</div>
+          </div>
+          <div class="origin-item">
+            <div class="origin-label">Cotton source</div>
+            <div class="origin-value">India (GOTS)</div>
+          </div>
+          <div class="origin-item">
+            <div class="origin-label">Certification</div>
+            <div class="origin-value">OEKO-TEX® 100</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- IMPACT CARD -->
+    <div class="section-card">
+      <div class="card-header" onclick="toggleCard(this)">
+        <div class="card-header-left">
+          <div class="card-icon impact">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+              <path d="M9 2C9 2 4 7 4 11a5 5 0 0010 0c0-4-5-9-5-9z" stroke="#4A7C59" stroke-width="1.4" stroke-linejoin="round"/>
+              <path d="M9 14v-4M7 12l2 2 2-2" stroke="#4A7C59" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div>
+            <div class="card-title">Environmental Impact</div>
+            <div class="card-subtitle">5.2 kg CO₂ · 2,700 L water</div>
+          </div>
+        </div>
+        <svg class="card-chevron" viewBox="0 0 20 20" fill="none">
+          <path d="M5 8l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="card-body">
+        <div class="impact-grid">
+          <div class="impact-card">
+            <div class="impact-icon-wrap" style="background:var(--sage-light);">
+              <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+                <path d="M4 18l3-8 4 4 4-10 4 4" stroke="#4A7C59" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="impact-val">5.2</div>
+            <div class="impact-unit">kg CO₂</div>
+            <div class="impact-label">Carbon footprint</div>
+            <div class="rating-bar"><div class="rating-fill fill-good" data-width="42%"></div></div>
+          </div>
+          <div class="impact-card">
+            <div class="impact-icon-wrap" style="background:#EAF4FB;">
+              <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+                <path d="M11 3C11 3 6 9 6 13a5 5 0 0010 0c0-4-5-10-5-10z" stroke="#3B82B8" stroke-width="1.6" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="impact-val">2,700</div>
+            <div class="impact-unit">Litres</div>
+            <div class="impact-label">Water usage</div>
+            <div class="rating-bar"><div class="rating-fill fill-mid" data-width="60%"></div></div>
+          </div>
+          <div class="impact-card">
+            <div class="impact-icon-wrap" style="background:var(--amber-light);">
+              <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+                <circle cx="11" cy="11" r="7" stroke="#C8862A" stroke-width="1.6"/>
+                <path d="M11 8v4l2.5 2.5" stroke="#C8862A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="impact-val">38%</div>
+            <div class="impact-unit">Below avg</div>
+            <div class="impact-label">CO₂ vs. industry</div>
+            <div class="rating-bar"><div class="rating-fill fill-good" data-width="62%"></div></div>
+          </div>
+          <div class="impact-card">
+            <div class="impact-icon-wrap" style="background:var(--sage-light);">
+              <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+                <path d="M5 12a6 6 0 0012 0" stroke="#4A7C59" stroke-width="1.6" stroke-linecap="round"/>
+                <path d="M5 12a6 6 0 0112 0" stroke="#4A7C59" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="3 2"/>
+                <path d="M4 10l1.5 2L7 10M15 14l1.5 2L18 14" stroke="#4A7C59" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="impact-val">90%</div>
+            <div class="impact-unit">Recyclable</div>
+            <div class="impact-label">End-of-life recovery</div>
+            <div class="rating-bar"><div class="rating-fill fill-good" data-width="90%"></div></div>
+          </div>
+        </div>
+        <div class="impact-note">
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" style="flex-shrink:0;margin-top:1px;">
+            <circle cx="9" cy="9" r="7" stroke="#4A7C59" stroke-width="1.3"/>
+            <path d="M9 8v5M9 6.5v.5" stroke="#4A7C59" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <div class="impact-note-text">By washing at 30°C instead of 60°C you save an additional 0.6 kg CO₂ per wash. Over the garment's lifetime that adds up to 12 kg CO₂ saved.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LIFECYCLE CARD -->
+    <div class="section-card">
+      <div class="card-header" onclick="toggleCard(this)">
+        <div class="card-header-left">
+          <div class="card-icon lifecycle">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+              <path d="M4 9a5 5 0 019.9-1M14 9a5 5 0 01-9.9 1" stroke="#C8862A" stroke-width="1.4" stroke-linecap="round"/>
+              <path d="M13 6l.5 3 3-.5M5 12l-.5-3-3 .5" stroke="#C8862A" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div>
+            <div class="card-title">Lifecycle Options</div>
+            <div class="card-subtitle">Resell · Repair · Recycle</div>
+          </div>
+        </div>
+        <svg class="card-chevron" viewBox="0 0 20 20" fill="none">
+          <path d="M5 8l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="card-body">
+        <div class="lifecycle-grid">
+          <button class="lc-btn" onclick="openModal('resell')">
+            <div class="lc-icon-wrap resell">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                <path d="M3 17l4-4m0 0l3-3M7 13l3-3m0 0L13 7M10 10l3-3m0 0l1-4 4-1-1 4-4 1z" stroke="#C8862A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="lc-text">
+              <div class="lc-title">Resell this item</div>
+              <div class="lc-desc">List on Sellpy and give it a second life</div>
+            </div>
+            <span class="lc-arrow">›</span>
+          </button>
+          <button class="lc-btn" onclick="openModal('repair')">
+            <div class="lc-icon-wrap repair">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                <path d="M5 15l2-2m8-8l-2 2m0 0a4 4 0 00-5.66 5.66m5.66-5.66a4 4 0 015.66 5.66" stroke="#4A7C59" stroke-width="1.5" stroke-linecap="round"/>
+                <circle cx="7.5" cy="12.5" r="2" stroke="#4A7C59" stroke-width="1.3"/>
+              </svg>
+            </div>
+            <div class="lc-text">
+              <div class="lc-title">Repair this item</div>
+              <div class="lc-desc">Find a repair partner or fix it at home</div>
+            </div>
+            <span class="lc-arrow">›</span>
+          </button>
+          <button class="lc-btn" onclick="openModal('recycle')">
+            <div class="lc-icon-wrap recycle">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                <path d="M5 10a5 5 0 0110 0" stroke="#3B5FBD" stroke-width="1.5" stroke-linecap="round"/>
+                <path d="M15 10a5 5 0 01-10 0" stroke="#3B5FBD" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="3 2"/>
+                <path d="M4 8l1.5 2.5L8 9M12 11l1.5 2.5L16 12" stroke="#3B5FBD" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="lc-text">
+              <div class="lc-title">Recycle this item</div>
+              <div class="lc-desc">Drop off at any H&M store for free</div>
+            </div>
+            <span class="lc-arrow">›</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- JOURNEY CARD -->
+    <div class="section-card">
+      <div class="card-header" onclick="toggleCard(this)">
+        <div class="card-header-left">
+          <div class="card-icon journey">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+              <circle cx="3" cy="9" r="2" stroke="#3B5FBD" stroke-width="1.3"/>
+              <circle cx="9" cy="9" r="2" stroke="#3B5FBD" stroke-width="1.3"/>
+              <circle cx="15" cy="9" r="2" stroke="#3B5FBD" stroke-width="1.3"/>
+              <path d="M5 9h2M11 9h2" stroke="#3B5FBD" stroke-width="1.3"/>
+            </svg>
+          </div>
+          <div>
+            <div class="card-title">Circular Journey</div>
+            <div class="card-subtitle">Currently: in use with you</div>
+          </div>
+        </div>
+        <svg class="card-chevron" viewBox="0 0 20 20" fill="none">
+          <path d="M5 8l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="card-body">
+        <div class="timeline">
+          <div class="timeline-line"><div class="timeline-progress" id="timeline-progress"></div></div>
+          <div class="timeline-steps">
+            <div class="timeline-step">
+              <div class="step-dot done" id="dot-0"></div>
+              <div class="step-label done">Production</div>
+            </div>
+            <div class="timeline-step">
+              <div class="step-dot done" id="dot-1"></div>
+              <div class="step-label done">Purchase</div>
+            </div>
+            <div class="timeline-step">
+              <div class="step-dot active" id="dot-2"></div>
+              <div class="step-label active">In use</div>
+            </div>
+            <div class="timeline-step">
+              <div class="step-dot" id="dot-3"></div>
+              <div class="step-label">Next life</div>
+            </div>
+          </div>
+        </div>
+        <div class="timeline-choices">
+          <div class="choices-label">Choose what happens next</div>
+          <div class="choice-pills">
+            <div class="choice-pill" onclick="selectChoice(this, 'resell')">Resell</div>
+            <div class="choice-pill" onclick="selectChoice(this, 'repair')">Repair</div>
+            <div class="choice-pill" onclick="selectChoice(this, 'recycle')">Recycle</div>
+            <div class="choice-pill" onclick="selectChoice(this, 'donate')">Donate</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content-body -->
+
+  <footer class="site-footer">
+    <strong>H&M Digital Product Passport</strong><br>
+    Powered by EU Digital Product Passport regulation (ESPR 2027)<br>
+    Product ID: HM-784512-REC · Last verified: 6 April 2026
+  </footer>
+
+</div><!-- /page-wrap -->
+
+<!-- MODAL -->
+<div class="modal-backdrop" id="modal" onclick="closeModalOutside(event)">
+  <div class="modal-sheet" id="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-icon-wrap" id="modal-icon"></div>
+    <div class="modal-title" id="modal-title"></div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-steps" id="modal-steps"></div>
+    <button class="modal-cta" id="modal-cta"></button>
+    <div class="modal-close-link" onclick="closeModal()">Close</div>
+  </div>
+</div>
+
+<script>
+/* ── LOADER ── */
+const loaderMessages = [
+  'Retrieving product data…',
+  'Verifying supply chain…',
+  'Loading passport…',
+  'Almost ready…'
+];
+let progress = 0;
+const loaderBar = document.getElementById('loader-bar');
+const loaderText = document.getElementById('loader-text');
+let msgIdx = 0;
+
+const loaderInterval = setInterval(() => {
+  progress += 1.4;
+  loaderBar.style.width = Math.min(progress, 100) + '%';
+  if (progress > 30 && msgIdx === 0) { loaderText.textContent = loaderMessages[1]; msgIdx = 1; }
+  if (progress > 60 && msgIdx === 1) { loaderText.textContent = loaderMessages[2]; msgIdx = 2; }
+  if (progress > 85 && msgIdx === 2) { loaderText.textContent = loaderMessages[3]; msgIdx = 3; }
+  if (progress >= 100) {
+    clearInterval(loaderInterval);
+    setTimeout(() => {
+      document.getElementById('loader').classList.add('hidden');
+      document.getElementById('page-wrap').classList.add('visible');
+      setTimeout(() => {
+        document.getElementById('scan-toast').classList.add('show');
+        setTimeout(() => document.getElementById('scan-toast').classList.remove('show'), 3200);
+      }, 400);
+    }, 300);
+  }
+}, 28);
+
+/* ── ACCORDION ── */
+function toggleCard(header) {
+  const body   = header.nextElementSibling;
+  const chev   = header.querySelector('.card-chevron');
+  const isOpen = body.classList.contains('open');
+
+  document.querySelectorAll('.card-body').forEach(b => b.classList.remove('open'));
+  document.querySelectorAll('.card-chevron').forEach(c => c.classList.remove('open'));
+
+  if (!isOpen) {
+    body.classList.add('open');
+    chev.classList.add('open');
+    animateBars(body);
+  }
+}
+
+function animateBars(container) {
+  container.querySelectorAll('.mat-fill, .rating-fill').forEach(el => {
+    el.style.width = '0%';
+    const target = el.dataset.width || el.style.width;
+    requestAnimationFrame(() => {
+      setTimeout(() => { el.style.width = target || el.getAttribute('data-width') || '0%'; }, 40);
+    });
+  });
+  const tp = document.getElementById('timeline-progress');
+  if (tp && container.contains(tp)) {
+    tp.style.width = '0%';
+    setTimeout(() => { tp.style.width = '52%'; }, 80);
+  }
+}
+
+/* open first card on load after loader done */
+setTimeout(() => {
+  const firstHeader = document.querySelector('.card-header');
+  if (firstHeader) toggleCard(firstHeader);
+}, 2400);
+
+/* ── TIMELINE CHOICE ── */
+function selectChoice(pill, type) {
+  document.querySelectorAll('.choice-pill').forEach(p => p.classList.remove('selected'));
+  pill.classList.add('selected');
+  const dot3 = document.getElementById('dot-3');
+  dot3.classList.remove('done');
+  dot3.classList.add('active');
+  const tp = document.getElementById('timeline-progress');
+  if (tp) tp.style.width = '90%';
+  setTimeout(() => openModal(type), 180);
+}
+
+/* ── MODAL DATA ── */
+const modals = {
+  resell: {
+    icon: `<svg width="28" height="28" viewBox="0 0 28 28" fill="none"><path d="M5 23l5-5m0 0l4-4M10 18l4-4m0 0L17 11M14 14l3-3m0 0l2-6 6-2-2 6-6 2z" stroke="#C8862A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    iconBg: '#FDF3E3',
+    title: 'Resell this item',
+    body: 'Give your garment a second life and earn money while doing it. Reselling is the most sustainable option — it extends the life of the product and avoids new manufacturing emissions.',
+    steps: [
+      { n: '1', t: 'Share this passport link with the buyer — they get the full product history.' },
+      { n: '2', t: 'List on Sellpy, Vinted, or H&M\'s own resale platform.' },
+      { n: '3', t: 'Ship in the original bag or any reused packaging.' },
+    ],
+    cta: 'List on Sellpy →'
+  },
+  repair: {
+    icon: `<svg width="28" height="28" viewBox="0 0 28 28" fill="none"><path d="M7 21l3-3m11-11l-3 3m0 0a6 6 0 00-8.49 8.49m8.49-8.49a6 6 0 018.49 8.49" stroke="#4A7C59" stroke-width="2" stroke-linecap="round"/><circle cx="10.5" cy="17.5" r="3" stroke="#4A7C59" stroke-width="1.8"/></svg>`,
+    iconBg: '#EBF3ED',
+    title: 'Repair this item',
+    body: 'Repairing extends the life of a garment by up to 2× and can save up to 3 kg CO₂ compared to buying a replacement. Small fixes make a big difference.',
+    steps: [
+      { n: '1', t: 'Find your nearest H&M repair partner using the store locator.' },
+      { n: '2', t: 'Or download our free repair guide for common fixes (buttons, seams, pilling).' },
+      { n: '3', t: 'Some H&M stores offer on-site repair during opening hours — check yours.' },
+    ],
+    cta: 'Find a repair partner →'
+  },
+  recycle: {
+    icon: `<svg width="28" height="28" viewBox="0 0 28 28" fill="none"><path d="M7 14a7 7 0 0014 0" stroke="#3B5FBD" stroke-width="2" stroke-linecap="round"/><path d="M21 14a7 7 0 01-14 0" stroke="#3B5FBD" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 3"/><path d="M6 11l2 3.5L11.5 13M16.5 15l2 3.5L22 17" stroke="#3B5FBD" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    iconBg: '#EEF1FB',
+    title: 'Recycle this item',
+    body: '90% of the fibers in this garment can be recovered and reused in new textiles. Recycling is always better than landfill — and it\'s free at any H&M store worldwide.',
+    steps: [
+      { n: '1', t: 'Bring the garment to any H&M store (clean and dry).' },
+      { n: '2', t: 'Drop it in the green Conscious Bag at the entrance or checkout.' },
+      { n: '3', t: 'Receive a 15% discount voucher for your next purchase.' },
+    ],
+    cta: 'Find your nearest store →'
+  },
+  donate: {
+    icon: `<svg width="28" height="28" viewBox="0 0 28 28" fill="none"><path d="M14 22c0 0-10-5.5-10-12a5 5 0 0110 0 5 5 0 0110 0c0 6.5-10 12-10 12z" stroke="#D45F80" stroke-width="2" stroke-linejoin="round"/></svg>`,
+    iconBg: '#FCF0F4',
+    title: 'Donate this item',
+    body: 'Donating gives your garment another chance to be loved. H&M works with local textile charities and social enterprises across Europe to redistribute clothing to people who need it most.',
+    steps: [
+      { n: '1', t: 'Wash the garment and check it is wearable and in reasonable condition.' },
+      { n: '2', t: 'Drop off at an H&M store or partner charity collection point near you.' },
+      { n: '3', t: 'Items that cannot be resold are passed on to textile recycling programs.' },
+    ],
+    cta: 'Find a donation point →'
+  }
+};
+
+function openModal(type) {
+  const data = modals[type];
+  if (!data) return;
+  document.getElementById('modal-icon').style.background = data.iconBg;
+  document.getElementById('modal-icon').innerHTML = data.icon;
+  document.getElementById('modal-title').textContent = data.title;
+  document.getElementById('modal-body').textContent = data.body;
+  document.getElementById('modal-steps').innerHTML = data.steps.map(s =>
+    `<div class="modal-step-item"><div class="modal-step-num">${s.n}</div><div class="modal-step-text">${s.t}</div></div>`
+  ).join('');
+  document.getElementById('modal-cta').textContent = data.cta;
+  document.getElementById('modal').classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('show');
+  document.body.style.overflow = '';
+}
+
+function closeModalOutside(e) {
+  if (e.target === document.getElementById('modal')) closeModal();
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+</script>
+</body>
+</html>
